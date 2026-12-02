@@ -98,74 +98,37 @@ jobs:
             exit 1
           fi
 
-      - name: Send URL via Gmail
+      - name: Send URL via Google Apps Script
         env:
-          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
+          GAS_WEBHOOK_URL: ${{ secrets.GAS_WEBHOOK_URL }}
+          GAS_SHARED_TOKEN: ${{ secrets.GAS_SHARED_TOKEN }}
           TUNNEL_URL: ${{ env.TUNNEL_URL }}
         run: |
-          python3 - <<'PY'
-          import os
-          import smtplib
-          import time
-          from email.mime.text import MIMEText
+          if [[ -z "$GAS_WEBHOOK_URL" || -z "$GAS_SHARED_TOKEN" ]]; then
+            echo "GAS_WEBHOOK_URLまたはGAS_SHARED_TOKENが未設定です"
+            exit 1
+          fi
 
-          gmail_address = os.environ["GMAIL_ADDRESS"].strip()
-          app_password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
-          mail_to = os.environ["MAIL_TO"].strip()
-          tunnel_url = os.environ["TUNNEL_URL"]
+          response_file="$RUNNER_TEMP/gas-response.json"
+          for attempt in {1..3}; do
+            status=$(curl -sS -o "$response_file" -w '%{http_code}' \
+              --retry 2 --retry-delay 5 --max-time 30 \
+              -H 'Content-Type: application/json' \
+              -d "$(python3 -c 'import json, os; print(json.dumps({"token": os.environ["GAS_SHARED_TOKEN"], "url": os.environ["TUNNEL_URL"]}))')" \
+              "$GAS_WEBHOOK_URL")
 
-          if not gmail_address or not app_password or not mail_to:
-              raise RuntimeError("Gmail Secretsが未設定、または空です")
+            if [[ "$status" == 200 ]] && grep -q '"ok":true' "$response_file"; then
+              echo "GAS経由でメール送信リクエストを完了しました"
+              cat "$response_file"
+              exit 0
+            fi
 
-          if len(app_password) != 16:
-              raise RuntimeError(
-                  f"GMAIL_APP_PASSWORDの形式が不正です（空白除去後の長さ: {len(app_password)}、通常は16文字）"
-              )
+            echo "GAS送信を再試行します (${attempt}/3): HTTP $status"
+            cat "$response_file" 2>/dev/null || true
+            sleep $((attempt * 5))
+          done
 
-          msg = MIMEText(
-              "GitHub ActionsでCloudflare Tunnelが生成されました。\n\n"
-              + tunnel_url
-              + "\n\n停止するには http://127.0.0.1/ を開いてください。"
-          )
-          msg["Subject"] = "Chrome Desktop URL"
-          msg["From"] = gmail_address
-          msg["To"] = mail_to
-
-          def send_smtp():
-              try:
-                  with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as server:
-                      server.login(gmail_address, app_password)
-                      server.send_message(msg)
-                  return "465"
-              except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError):
-                  with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
-                      server.ehlo()
-                      server.starttls()
-                      server.ehlo()
-                      server.login(gmail_address, app_password)
-                      server.send_message(msg)
-                  return "587"
-
-          last_error = None
-          for attempt in range(1, 4):
-              try:
-                  port = send_smtp()
-                  print(f"メール送信完了 (SMTP {port})")
-                  break
-              except smtplib.SMTPAuthenticationError as error:
-                  raise RuntimeError(
-                      "Gmail認証に失敗しました。Gmailアプリパスワードと2段階認証、"
-                      "GMAIL_ADDRESS/MAIL_TOの設定を確認してください。"
-                  ) from error
-              except Exception as error:
-                  last_error = error
-                  print(f"Gmail送信を再試行します ({attempt}/3): {error}")
-                  time.sleep(attempt * 5)
-          else:
-              raise RuntimeError(f"Gmail送信に失敗しました: {last_error}")
-          PY
+          exit 1
 
       - name: Keep Chrome desktop running
         run: |
