@@ -1,6 +1,6 @@
 # GitHub Actions リモートデスクトップ
 
-GitHub Actions で Chrome をブラウザから利用するリポジトリです。
+GitHub Actions でデスクトップ環境と Chrome をブラウザから利用するリポジトリです。
 
 ## 利用方法
 
@@ -20,7 +20,8 @@ GitHub Actions で Chrome をブラウザから利用するリポジトリです
 2. **Chrome** をクリックします。
 3. **Run workflow** を押して起動します。
 4. 実行中のジョブを開き、ログから `https://<ランダム文字列>.trycloudflare.com` を探します。
-5. URLをブラウザで開くと、Chromeを利用できます。
+5. URLをブラウザで開くと、デスクトップ環境が表示されます。
+6. デスクトップのアプリ一覧から Chrome を起動します。
 
 ### 3. 停止方法
 
