@@ -108,26 +108,58 @@ jobs:
           python3 - <<'PY'
           import os
           import smtplib
+          import time
           from email.mime.text import MIMEText
 
+          gmail_address = os.environ["GMAIL_ADDRESS"].strip()
+          app_password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
+          mail_to = os.environ["MAIL_TO"].strip()
           tunnel_url = os.environ["TUNNEL_URL"]
+
+          if not gmail_address or not app_password or not mail_to:
+              raise RuntimeError("Gmail Secretsが未設定、または空です")
+
           msg = MIMEText(
               "GitHub ActionsでCloudflare Tunnelが生成されました。\n\n"
               + tunnel_url
               + "\n\n停止するには http://127.0.0.1/ を開いてください。"
           )
           msg["Subject"] = "Chrome Desktop URL"
-          msg["From"] = os.environ["GMAIL_ADDRESS"]
-          msg["To"] = os.environ["MAIL_TO"]
+          msg["From"] = gmail_address
+          msg["To"] = mail_to
 
-          with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-              server.login(
-                  os.environ["GMAIL_ADDRESS"],
-                  os.environ["GMAIL_APP_PASSWORD"],
-              )
-              server.send_message(msg)
+          def send_smtp():
+              try:
+                  with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as server:
+                      server.login(gmail_address, app_password)
+                      server.send_message(msg)
+                  return "465"
+              except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, smtplib.SMTPException):
+                  with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
+                      server.ehlo()
+                      server.starttls()
+                      server.ehlo()
+                      server.login(gmail_address, app_password)
+                      server.send_message(msg)
+                  return "587"
 
-          print("メール送信完了")
+          last_error = None
+          for attempt in range(1, 4):
+              try:
+                  port = send_smtp()
+                  print(f"メール送信完了 (SMTP {port})")
+                  break
+              except smtplib.SMTPAuthenticationError as error:
+                  raise RuntimeError(
+                      "Gmail認証に失敗しました。Gmailアプリパスワードと2段階認証、"
+                      "GMAIL_ADDRESS/MAIL_TOの設定を確認してください。"
+                  ) from error
+              except Exception as error:
+                  last_error = error
+                  print(f"Gmail送信を再試行します ({attempt}/3): {error}")
+                  time.sleep(attempt * 5)
+          else:
+              raise RuntimeError(f"Gmail送信に失敗しました: {last_error}")
           PY
 
       - name: Keep Chrome desktop running
