@@ -69,19 +69,27 @@ jobs:
           echo "<?php passthru('pkill cloudflared');" > index.php
           sudo nohup php -S 0.0.0.0:80 2>/dev/null &
 
-          "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000 --no-autoupdate > "$RUNNER_TEMP/cloudflared.log" 2>&1 &
-
           TUNNEL_URL=""
-          for i in {1..60}; do
-            TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n 1)
+          for attempt in {1..4}; do
+            : > "$RUNNER_TEMP/cloudflared.log"
+            "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000 --no-autoupdate > "$RUNNER_TEMP/cloudflared.log" 2>&1 &
 
-            if [[ -n "$TUNNEL_URL" ]]; then
-              echo "検出URL: $TUNNEL_URL"
-              echo "TUNNEL_URL=$TUNNEL_URL" >> "$GITHUB_ENV"
-              break
-            fi
+            for i in {1..30}; do
+              TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n 1)
 
-            sleep 2
+              if [[ -n "$TUNNEL_URL" ]]; then
+                echo "検出URL: $TUNNEL_URL"
+                echo "TUNNEL_URL=$TUNNEL_URL" >> "$GITHUB_ENV"
+                break 2
+              fi
+
+              sleep 2
+            done
+
+            pkill -x cloudflared 2>/dev/null || true
+            echo "Cloudflareトンネルの生成を再試行します (${attempt}/4)"
+            cat "$RUNNER_TEMP/cloudflared.log"
+            sleep $((attempt * 15))
           done
 
           if [[ -z "$TUNNEL_URL" ]]; then
