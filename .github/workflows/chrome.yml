@@ -119,6 +119,11 @@ jobs:
           if not gmail_address or not app_password or not mail_to:
               raise RuntimeError("Gmail Secretsが未設定、または空です")
 
+          if len(app_password) != 16:
+              raise RuntimeError(
+                  f"GMAIL_APP_PASSWORDの形式が不正です（空白除去後の長さ: {len(app_password)}、通常は16文字）"
+              )
+
           msg = MIMEText(
               "GitHub ActionsでCloudflare Tunnelが生成されました。\n\n"
               + tunnel_url
@@ -134,7 +139,7 @@ jobs:
                       server.login(gmail_address, app_password)
                       server.send_message(msg)
                   return "465"
-              except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, smtplib.SMTPException):
+              except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError):
                   with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
                       server.ehlo()
                       server.starttls()
