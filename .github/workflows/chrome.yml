@@ -64,11 +64,69 @@ jobs:
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
             http://localhost:3000/ >/dev/null || true
 
-      - name: Desktop URL https://<random-subdomain>.trycloudflare.com / Save profile and stop by opening http://127.0.0.1/
+      - name: Start Cloudflare Tunnel
         run: |
           echo "<?php passthru('pkill cloudflared');" > index.php
           sudo nohup php -S 0.0.0.0:80 2>/dev/null &
-          "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000
+
+          "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000 --no-autoupdate > "$RUNNER_TEMP/cloudflared.log" 2>&1 &
+
+          TUNNEL_URL=""
+          for i in {1..60}; do
+            TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n 1)
+
+            if [[ -n "$TUNNEL_URL" ]]; then
+              echo "検出URL: $TUNNEL_URL"
+              echo "TUNNEL_URL=$TUNNEL_URL" >> "$GITHUB_ENV"
+              break
+            fi
+
+            sleep 2
+          done
+
+          if [[ -z "$TUNNEL_URL" ]]; then
+            echo "Cloudflare URLが見つかりませんでした"
+            cat "$RUNNER_TEMP/cloudflared.log"
+            exit 1
+          fi
+
+      - name: Send URL via Gmail
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          TUNNEL_URL: ${{ env.TUNNEL_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import smtplib
+          from email.mime.text import MIMEText
+
+          tunnel_url = os.environ["TUNNEL_URL"]
+          msg = MIMEText(
+              "GitHub ActionsでCloudflare Tunnelが生成されました。\n\n"
+              + tunnel_url
+              + "\n\n停止するには http://127.0.0.1/ を開いてください。"
+          )
+          msg["Subject"] = "Chrome Desktop URL"
+          msg["From"] = os.environ["GMAIL_ADDRESS"]
+          msg["To"] = os.environ["MAIL_TO"]
+
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+              server.login(
+                  os.environ["GMAIL_ADDRESS"],
+                  os.environ["GMAIL_APP_PASSWORD"],
+              )
+              server.send_message(msg)
+
+          print("メール送信完了")
+          PY
+
+      - name: Keep Chrome desktop running
+        run: |
+          while pgrep -x cloudflared >/dev/null; do
+            sleep 5
+          done
 
       - name: Save Chrome profile
         if: always() && steps.start-chrome.outcome == 'success'

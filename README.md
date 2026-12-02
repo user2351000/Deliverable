@@ -31,6 +31,20 @@ GitHub Actions でデスクトップ環境と Chrome をブラウザから利用
 
 ジョブを手動でキャンセルすることでも停止できます。
 
+## Cloudflare URLをメール送信
+
+Chrome起動後、生成されたCloudflare URLをGmailへ送信できます。
+
+リポジトリの **Settings → Secrets and variables → Actions → Repository secrets** に以下を登録してください。
+
+| Secret名 | 内容 |
+|---|---|
+| `GMAIL_ADDRESS` | 送信元Gmailアドレス |
+| `GMAIL_APP_PASSWORD` | Gmailのアプリパスワード |
+| `MAIL_TO` | URLの送信先メールアドレス |
+
+Gmailのアプリパスワードは、Googleアカウントで2段階認証を有効にして生成します。
+
 ## Chrome プロファイル
 
 Chromeのみ、ログイン状態を次回の実行に引き継ぐ機能があります。
