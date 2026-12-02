@@ -98,38 +98,34 @@ jobs:
             exit 1
           fi
 
-      - name: Send URL via ntfy
+      - name: Send URL via Telegram
         env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TUNNEL_URL: ${{ env.TUNNEL_URL }}
         run: |
-          if [[ -z "$NTFY_TOPIC" ]]; then
-            echo "NTFY_TOPICが未設定です"
+          if [[ -z "$TELEGRAM_BOT_TOKEN" || -z "$TELEGRAM_CHAT_ID" ]]; then
+            echo "TELEGRAM_BOT_TOKENまたはTELEGRAM_CHAT_IDが未設定です"
             exit 1
           fi
 
-          topic_slug=$(printf '%s' "$NTFY_TOPIC" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-_')
-          if [[ -z "$topic_slug" ]]; then
-            echo "NTFY_TOPICの形式が不正です"
-            exit 1
-          fi
+          message="Chromeデスクトップが起動しました。\n\n$TUNNEL_URL"
 
           for attempt in {1..3}; do
-            status=$(curl -sS -o "$RUNNER_TEMP/ntfy-response.txt" -w '%{http_code}' \
+            status=$(curl -sS -o "$RUNNER_TEMP/telegram-response.json" -w '%{http_code}' \
               --retry 2 --retry-delay 5 --max-time 30 \
-              -H 'Title: Chrome Desktop URL' \
-              -H 'Priority: urgent' \
-              -H 'Tags: desktop,computer' \
-              --data-binary "GitHub ActionsでChromeデスクトップが起動しました。 $TUNNEL_URL" \
-              "https://ntfy.sh/$topic_slug")
+              --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+              --data-urlencode "text=$message" \
+              --data-urlencode 'disable_web_page_preview=false' \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage")
 
-            if [[ "$status" == 200 ]]; then
-              echo "通知を送信しました: https://ntfy.sh/$topic_slug"
+            if [[ "$status" == 200 ]] && grep -q '"ok":true' "$RUNNER_TEMP/telegram-response.json"; then
+              echo "Telegramへ通知を送信しました"
               exit 0
             fi
 
-            echo "ntfy通知を再試行します (${attempt}/3): HTTP $status"
-            cat "$RUNNER_TEMP/ntfy-response.txt" 2>/dev/null || true
+            echo "Telegram通知を再試行します (${attempt}/3): HTTP $status"
+            cat "$RUNNER_TEMP/telegram-response.json" 2>/dev/null | sed 's/"[A-Za-z0-9_-]*:[A-Za-z0-9_-]*"/"***"/g' || true
             sleep $((attempt * 5))
           done
 

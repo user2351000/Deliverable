@@ -33,23 +33,33 @@ GitHub Actions でデスクトップ環境と Chrome をブラウザから利用
 
 ## Cloudflare URLをChromebookへ通知
 
-Chrome起動後、生成されたCloudflare URLをChromebookへプッシュ通知します。GmailアプリパスワードやGASの設定は不要です。
+Chrome起動後、生成されたCloudflare URLをTelegramへプッシュ通知します。ページを開き続ける必要はありません。
 
-### 1. ntfyトピックを決める
+### 1. Telegram Botを作成
 
-推測されにくい英数字のトピック名を作ります。例: `chrome-desktop-6f27a9c4`
+1. Telegramで `@BotFather` を開く
+2. `/newbot` を送信
+3. Bot名とユーザー名を設定
+4. 発行されたBotトークンをメモする
 
-リポジトリの **Settings → Secrets and variables → Actions → Repository secrets** に `NTFY_TOPIC` を登録し、トピック名を値にします。
+### 2. Chat IDを取得
 
-### 2. Chromebookで購読する
+1. 作成したBotを開いて `/start` を送信
+2. ブラウザで `https://api.telegram.org/bot<Botトークン>/getUpdates` を開く
+3. 表示された `chat.id` の数字をメモする
 
-Chromebookで以下を開きます。
+グループへ通知する場合は、まずBotをグループへ追加し、メッセージを送ってからグループの `chat.id` を取得します。
 
-`https://ntfy.sh/<NTFY_TOPIC>`
+### 3. GitHub Secretsを登録
 
-初回に通知の許可を求められる場合は許可します。通知が届くと、ChromebookからCloudflare URLを直接開けます。
+リポジトリの **Settings → Secrets and variables → Actions → Repository secrets** に以下を登録してください。
 
-Android向けにはntfyアプリで同じトピックを購読する方法もあります。
+| Secret名 | 内容 |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | BotFatherで発行されたトークン |
+| `TELEGRAM_CHAT_ID` | 個人またはグループのChat ID |
+
+TelegramアプリをChromebookにインストール、またはChromeのTelegram Webを使えば通知とCloudflare URLを確認できます。
 
 ## Chrome プロファイル
 
