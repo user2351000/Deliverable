@@ -1,4 +1,4 @@
-<img width="2172" height="724" alt="cd7bea62-8306-46de-bd4d-5d50b2c65319" src="https://github.com/user-attachments/assets/8ab05b38-0f02-41b0-bbc6-8937f1a74627" />
+<img width="543" height="181" alt="cd7bea62-8306-46de-bd4d-5d50b2c65319 (1)" src="https://github.com/user-attachments/assets/810cd4d2-6cca-4ed3-90b8-0c639827271d" />
 
 
 # GitHub Actions リモートデスクトップ
