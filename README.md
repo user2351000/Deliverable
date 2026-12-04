@@ -6,7 +6,7 @@ GitHub Actions でデスクトップ環境と Chrome をブラウザから利用
 
 ### 1. リポジトリをコピーする
 
-1.  [![Use this template](https://img.shields.io/badge/Use%20this%20template-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/user2351000/chrome-github-actions-/generate)
+1.  [![Use this template](https://img.shields.io/badge/Use%20this%20template-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/user2351000/Ubuntu-KDE-kansei/generate)
 このボタンをクリックします。
 2. GitHub のリポジトリ作成画面が開きます。
 3. **Owner** で自分のアカウントを選択します。
