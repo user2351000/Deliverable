@@ -10,6 +10,9 @@ jobs:
       actions: write
       contents: read
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Restore Ubuntu KDE profile
         id: restore-kde-profile
         uses: actions/cache/restore@v4
