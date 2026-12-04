@@ -31,36 +31,6 @@ GitHub Actions でデスクトップ環境と Chrome をブラウザから利用
 
 ジョブを手動でキャンセルすることでも停止できます。
 
-## Cloudflare URLをChromebookへ通知
-
-Chrome起動後、生成されたCloudflare URLをTelegramへプッシュ通知します。ページを開き続ける必要はありません。
-
-### 1. Telegram Botを作成
-
-1. Telegramで `@BotFather` を開く
-2. `/newbot` を送信
-3. Bot名とユーザー名を設定
-4. 発行されたBotトークンをメモする
-
-### 2. Chat IDを取得
-
-1. 作成したBotを開いて `/start` を送信
-2. ブラウザで `https://api.telegram.org/bot<Botトークン>/getUpdates` を開く
-3. 表示された `chat.id` の数字をメモする
-
-グループへ通知する場合は、まずBotをグループへ追加し、メッセージを送ってからグループの `chat.id` を取得します。
-
-### 3. GitHub Secretsを登録
-
-リポジトリの **Settings → Secrets and variables → Actions → Repository secrets** に以下を登録してください。
-
-| Secret名 | 内容 |
-|---|---|
-| `TELEGRAM_BOT_TOKEN` | BotFatherで発行されたトークン |
-| `TELEGRAM_CHAT_ID` | 個人またはグループのChat ID |
-
-TelegramアプリをChromebookにインストール、またはChromeのTelegram Webを使えば通知とCloudflare URLを確認できます。
-
 ## Chrome プロファイル
 
 Chromeのみ、ログイン状態を次回の実行に引き継ぐ機能があります。
