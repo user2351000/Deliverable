@@ -1,3 +1,6 @@
+<img width="2172" height="724" alt="cd7bea62-8306-46de-bd4d-5d50b2c65319" src="https://github.com/user-attachments/assets/8ab05b38-0f02-41b0-bbc6-8937f1a74627" />
+
+
 # GitHub Actions リモートデスクトップ
 
 GitHub Actions でデスクトップ環境と Chrome をブラウザから利用するリポジトリです。
