@@ -6,7 +6,19 @@ on:
 jobs:
   desktop:
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
     steps:
+      - name: Restore Ubuntu KDE profile
+        id: restore-kde-profile
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ubuntu-kde-profile.enc
+          key: ubuntu-kde-profile-${{ github.run_id }}
+          restore-keys: |
+            ubuntu-kde-profile-
+
       - name: Restore cloudflared
         id: restore-cloudflared
         uses: actions/cache/restore@v4
@@ -28,14 +40,36 @@ jobs:
           path: ${{ runner.temp }}/cloudflared
           key: cloudflared-linux-amd64-v1
 
+      - name: Decrypt Ubuntu KDE profile
+        env:
+          KDE_STATE_ENCRYPTION_KEY: ${{ secrets.KDE_STATE_ENCRYPTION_KEY }}
+        run: |
+          if [[ -z "$KDE_STATE_ENCRYPTION_KEY" ]]; then
+            echo "KDE_STATE_ENCRYPTION_KEY secret is required"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/ubuntu-kde-profile"
+          if [[ -f "$RUNNER_TEMP/ubuntu-kde-profile.enc" ]]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 \
+              -pass env:KDE_STATE_ENCRYPTION_KEY \
+              -in "$RUNNER_TEMP/ubuntu-kde-profile.enc" \
+              | tar -xzf - -C "$RUNNER_TEMP/ubuntu-kde-profile"
+          fi
+
       - name: Start Docker
+        id: start-kde
         run: |
           docker run -d \
+            --name ubuntu-kde \
             --network host \
             --add-host x:127.0.0.1 \
             --security-opt seccomp=unconfined \
             --shm-size=1gb \
             --restart unless-stopped \
+            --volume "$RUNNER_TEMP/ubuntu-kde-profile:/config" \
+            -e PUID="$(id -u)" \
+            -e PGID="$(id -g)" \
             ghcr.io/linuxserver/webtop:ubuntu-kde
 
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
@@ -46,3 +80,25 @@ jobs:
           echo "<?php passthru('pkill cloudflared');" > index.php
           sudo nohup php -S 0.0.0.0:80 2>/dev/null &
           "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000
+
+      - name: Stop KDE desktop
+        if: always() && steps.start-kde.outcome == 'success'
+        run: docker stop ubuntu-kde
+
+      - name: Encrypt Ubuntu KDE profile
+        id: encrypt-kde-profile
+        if: always() && steps.start-kde.outcome == 'success'
+        env:
+          KDE_STATE_ENCRYPTION_KEY: ${{ secrets.KDE_STATE_ENCRYPTION_KEY }}
+        run: |
+          tar -czf - -C "$RUNNER_TEMP/ubuntu-kde-profile" . \
+            | openssl enc -aes-256-cbc -pbkdf2 -salt \
+                -pass env:KDE_STATE_ENCRYPTION_KEY \
+                -out "$RUNNER_TEMP/ubuntu-kde-profile.enc"
+
+      - name: Cache Ubuntu KDE profile
+        if: always() && steps.encrypt-kde-profile.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ubuntu-kde-profile.enc
+          key: ubuntu-kde-profile-${{ github.run_id }}
