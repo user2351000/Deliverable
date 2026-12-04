@@ -9,10 +9,9 @@ GitHub Actions でデスクトップ環境と Chrome をブラウザから利用
 1.  [![Use this template](https://img.shields.io/badge/Use%20this%20template-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/user2351000/Ubuntu-KDE-kansei/generate)
 このボタンをクリックします。
 2. GitHub のリポジトリ作成画面が開きます。
-3. **Owner** で自分のアカウントを選択します。
-4. **Repository name** に任意のリポジトリ名を入力します。
-5. **Create repository** をクリックします。
-6. 作成された自分のリポジトリを開きます。
+3. **Repository name** に任意のリポジトリ名を入力します。
+4. **Create repository** をクリックします。
+5. 作成された自分のリポジトリを開きます。
 
 ### 2. Chromeを起動する
 
