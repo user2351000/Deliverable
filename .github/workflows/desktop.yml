@@ -38,11 +38,10 @@ jobs:
             --restart unless-stopped \
             ghcr.io/linuxserver/webtop
 
+          echo "DESKTOP_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
             http://localhost:3000/ >/dev/null || true
 
-      - name: Desktop URL https://<random-subdomain>.trycloudflare.com / Stop with curl x or x/ in Address Bar
-        run: |
-          echo "<?php passthru('pkill cloudflared');" > index.php
-          sudo nohup php -S 0.0.0.0:80 2>/dev/null &
-          "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000
+      - name: Run desktop session
+        run: bash .github/scripts/start-desktop-tunnel.sh http://localhost:3000

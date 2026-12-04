@@ -72,45 +72,13 @@ jobs:
             -e PGID="$(id -g)" \
             ghcr.io/linuxserver/webtop:ubuntu-kde
 
+          echo "DESKTOP_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
             http://localhost:3000/ >/dev/null || true
 
-      - name: Desktop URL https://<random-subdomain>.trycloudflare.com / Stop with curl x or x/ in Address Bar
-        run: |
-          echo "<?php passthru('pkill cloudflared');" > index.php
-          sudo nohup php -S 0.0.0.0:80 2>/dev/null &
-
-          TUNNEL_URL=""
-          for attempt in {1..4}; do
-            : > "$RUNNER_TEMP/cloudflared.log"
-            "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000 --no-autoupdate > "$RUNNER_TEMP/cloudflared.log" 2>&1 &
-
-            for i in {1..30}; do
-              TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n 1)
-
-              if [[ -n "$TUNNEL_URL" ]]; then
-                echo "検出URL: $TUNNEL_URL"
-                break 2
-              fi
-
-              sleep 2
-            done
-
-            pkill -x cloudflared 2>/dev/null || true
-            echo "Cloudflareトンネルの生成を再試行します (${attempt}/4)"
-            cat "$RUNNER_TEMP/cloudflared.log"
-            sleep $((attempt * 15))
-          done
-
-          if [[ -z "$TUNNEL_URL" ]]; then
-            echo "Cloudflare URLが見つかりませんでした"
-            cat "$RUNNER_TEMP/cloudflared.log"
-            exit 1
-          fi
-
-          while pgrep -x cloudflared >/dev/null; do
-            sleep 5
-          done
+      - name: Run desktop session
+        run: bash .github/scripts/start-desktop-tunnel.sh http://localhost:3000
 
       - name: Stop KDE desktop
         if: always() && steps.start-kde.outcome == 'success'
