@@ -1,5 +1,4 @@
-<img width="543" height="181" alt="cd7bea62-8306-46de-bd4d-5d50b2c65319 (1)" src="https://github.com/user-attachments/assets/810cd4d2-6cca-4ed3-90b8-0c639827271d" />
-
+<img width="543" height="181" alt="LinuxとGitHubのミニマルバナー (1)" src="https://github.com/user-attachments/assets/0955df48-c0fd-4376-83d1-179b6c754e0b" />
 
 # GitHub Actions リモートデスクトップ
 
