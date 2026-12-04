@@ -32,20 +32,14 @@ GitHub Actions でデスクトップ環境と Chrome をブラウザから利用
 
 ## Chrome プロファイル
 
-Chromeのみ、ログイン状態を次回の実行に引き継ぐ機能があります。
+Chromeワークフローでは `/config` 全体を次回の実行に引き継ぎます。ブラウザ設定、Cookie、ログイン状態など、このディレクトリ内のファイルとサブディレクトリが対象です。
 
-利用には、リポジトリの **Settings → Secrets and variables → Actions → Repository secrets** で `CHROME_STATE_ENCRYPTION_KEY` を登録してください。
+キャッシュはGitHub Actionsのキャッシュ保持期限・容量制限の対象です。リポジトリにアクセスできるユーザーはキャッシュ内のデータにアクセスできるため、機密データを扱う場合はプライベートリポジトリを使用してください。
 
-キーは次のサイトなどで生成できます。
+## Desktop / Firefox / Ubuntu KDE の設定
 
-[![ここを クリック](https://img.shields.io/badge/Generate-Base64-blue?style=for-the-badge)](https://generate-random.org/base64-string)
+DesktopとFirefoxのワークフローも `/config` 全体を復元・保存します。Ubuntu KDEでは暗号化した `/config` 全体を保存します。いずれもユーザー設定や、`/config` 内に作成したファイル・ディレクトリが対象です。OS自体や `/config` の外に作成したデータは保存されません。
 
-出力された32バイトのBase64文字列をそのままシークレット値に設定します。
+DesktopとFirefoxのキャッシュは暗号化されません。機密データを扱う場合はプライベートリポジトリを使用してください。保存データはGitHub Actionsのキャッシュ保持期限・容量制限の対象です。
 
-**実行ごとにキーを変更しないでください。**
-
-## Ubuntu KDE の設定保存
-
-Ubuntu KDEワークフローでは `/config` 全体を暗号化してActions Cacheへ保存し、次回起動時に復元します。KDEのユーザー設定に加え、ブラウザーのCookieやログイン状態など `/config` 内のデータも引き継がれます。サイト側のセッション期限や再認証要求により、ログインが維持されない場合はあります。キャッシュはGitHub Actionsのキャッシュ保持期限・容量制限の対象です。
-
-有効化するには、`openssl rand -hex 32` で鍵を生成し、出力を `KDE_STATE_ENCRYPTION_KEY` というRepository secretとして登録してください。鍵を変更すると、以前のキャッシュは復号できなくなります。
+Ubuntu KDEの利用には、`openssl rand -hex 32` で鍵を生成し、出力を `KDE_STATE_ENCRYPTION_KEY` というRepository secretとして登録してください。鍵を変更すると、以前のキャッシュは復号できなくなります。サイト側のセッション期限や再認証要求により、ログインが維持されない場合はあります。

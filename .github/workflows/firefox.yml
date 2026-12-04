@@ -3,10 +3,23 @@ name: Firefox
 on:
   workflow_dispatch:
 
+concurrency:
+  group: firefox-session
+  cancel-in-progress: false
+
 jobs:
   desktop:
     runs-on: ubuntu-latest
     steps:
+      - name: Restore Firefox profile
+        id: restore-firefox-profile
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/firefox-profile
+          key: firefox-profile-${{ github.run_id }}
+          restore-keys: |
+            firefox-profile-
+
       - name: Restore cloudflared
         id: restore-cloudflared
         uses: actions/cache/restore@v4
@@ -29,21 +42,38 @@ jobs:
           key: cloudflared-linux-amd64-v1
 
       - name: Start Docker
+        id: start-firefox
         run: |
+          mkdir -p "$RUNNER_TEMP/firefox-profile"
           docker run -d \
+            --name firefox \
             --network host \
             --add-host x:127.0.0.1 \
             --security-opt seccomp=unconfined \
             --shm-size=1gb \
             --restart unless-stopped \
+            --volume "$RUNNER_TEMP/firefox-profile:/config" \
+            -e PUID="$(id -u)" \
+            -e PGID="$(id -g)" \
             -e FIREFOX_CLI=https://duckduckgo.com/ \
             ghcr.io/linuxserver/firefox
 
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
-            http://localhost:3000/ >/dev/null || true
+            http://localhost:3000/ >/dev/null
 
       - name: Desktop URL https://<random-subdomain>.trycloudflare.com / Stop with curl x or x/ in Address Bar
         run: |
           echo "<?php passthru('pkill cloudflared');" > index.php
           sudo nohup php -S 0.0.0.0:80 2>/dev/null &
           "$RUNNER_TEMP/cloudflared" tunnel --url http://localhost:3000
+
+      - name: Stop Firefox and save profile
+        if: always() && steps.start-firefox.outcome == 'success'
+        run: docker stop --time 30 firefox
+
+      - name: Cache Firefox profile
+        if: always() && steps.start-firefox.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/firefox-profile
+          key: firefox-profile-${{ github.run_id }}
