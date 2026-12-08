@@ -1,4 +1,4 @@
-<img width="543" height="181" alt="LinuxとGitHubのミニマルバナー (1)" src="https://github.com/user-attachments/assets/7748bdd1-2889-4d6f-991e-5424e417852c" />
+<img width="2172" height="724" alt="ChromeとGitHubのロゴバナー" src="https://github.com/user-attachments/assets/d391d03a-c7b8-41f7-ab74-ab1e9429b24d" />
 
 
 
