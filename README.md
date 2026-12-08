@@ -1,4 +1,4 @@
-<img src="blob:chrome-untrusted://media-app/1e67fafc-470a-462c-a9c9-38116ad7223a" alt="ChromeとGitHubのロゴバナー.png"/><img width="2172" height="310" alt="image" src="https://github.com/user-attachments/assets/ffd91aae-588f-4307-b4f4-e5ac3b0fe6f7" />
+<img src="blob:chrome-untrusted://media-app/1e67fafc-470a-462c-a9c9-38116ad7223a" alt=""/><img width="2172" height="310" alt="image" src="https://github.com/user-attachments/assets/ffd91aae-588f-4307-b4f4-e5ac3b0fe6f7" />
 
 
 
